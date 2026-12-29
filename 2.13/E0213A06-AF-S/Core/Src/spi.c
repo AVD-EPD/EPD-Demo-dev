@@ -112,8 +112,8 @@ void HAL_SPI_MspDeInit(SPI_HandleTypeDef* spiHandle)
   }
 }
 
-/* SPI2 µ¥Ïß°ëË«¹¤Í¨ĞÅ£¬PB15 Í¬Ê±ÓÃÓÚ·¢ËÍºÍ½ÓÊÕ¡£ */
-/* APB1 Îª 36 MHz¡£·¢ËÍÓÃ 9 MHz£¬µ¥Ïß½ÓÊÕÓÃ 1.125 MHz¡£ */
+/* SPI2 å•çº¿åŠåŒå·¥é€šä¿¡ï¼ŒPB15 åŒæ—¶ç”¨äºå‘é€å’Œæ¥æ”¶ã€‚ */
+/* APB1 ä¸º 36 MHzã€‚å‘é€ç”¨ 9 MHzï¼Œå•çº¿æ¥æ”¶ç”¨ 1.125 MHzã€‚ */
 #define SPI2_WRITE_PRESCALER  SPI_BAUDRATEPRESCALER_4
 #define SPI2_READ_PRESCALER   SPI_BAUDRATEPRESCALER_32
 
@@ -135,7 +135,7 @@ static void SPI2_SetReadSpeed(void)
 	SPI2_SetBaudrate(SPI2_READ_PRESCALER);
 }
 
-/* Ã¿×Ö½Ú¶ÀÁ¢Æ¬Ñ¡£¬±£³ÖÔ­°åÊ±Ğò¡£´«ÊäÊ§°ÜÊ±ÏÈÊÍ·ÅÆ¬Ñ¡¡£ */
+/* æ¯å­—èŠ‚ç‹¬ç«‹ç‰‡é€‰ï¼Œä¿æŒåŸæ¿æ—¶åºã€‚ä¼ è¾“å¤±è´¥æ—¶å…ˆé‡Šæ”¾ç‰‡é€‰ã€‚ */
 static void WriteByte(uint8_t value)
 {
     HAL_StatusTypeDef status;
@@ -145,7 +145,7 @@ static void WriteByte(uint8_t value)
     if (status != HAL_OK) Error_Handler();
 }
 
-/* DC µÍµçÆ½±íÊ¾ÃüÁî£¬¸ßµçÆ½±íÊ¾²ÎÊı»òÍ¼ÏñÊı¾İ¡£ */
+/* DC ä½ç”µå¹³è¡¨ç¤ºå‘½ä»¤ï¼Œé«˜ç”µå¹³è¡¨ç¤ºå‚æ•°æˆ–å›¾åƒæ•°æ®ã€‚ */
 void SPI2_Write_Cmd(uint8_t value)
 {
     EPD_DC_L;
@@ -159,13 +159,13 @@ void SPI2_Write_Data(uint8_t value)
 }
 
 /**
- * @brief ÔÚÒ»´ÎÆ¬Ñ¡ÄÚ·¢ËÍÃüÁî²¢ÇĞ»»µ½µ¥Ïß½ÓÊÕ£¬¶ÁÍêºó»Ö¸´·¢ËÍ·½Ïò¡£
- * @param cmd ¶ÁÈ¡ÃüÁî£¬Èç 0x70 ¶ÁÈ¡°æ±¾£¬0x40 ¶ÁÈ¡ÎÂ¶È¡£
- * @param[out] frame ½ÓÊÕ»º³åÇø£¬ÖÁÉÙ¿ÉÈİÄÉ length ×Ö½Ú¡£
- * @param length ×Ü½ÓÊÕ×Ö½ÚÊı£¬°üº¬Ğ­Òé¹æ¶¨µÄ¿Õ×Ö½Ú¡£
- * @param wait_busy ¶Á°æ±¾´« 0£¬¶ÁÎÂ¶È´« 1£¬ºóÕß×î¶àµÈ´ı BUSY ÊÍ·Å 1 Ãë¡£
- * @return ³É¹¦·µ»Ø HAL_OK£¬²ÎÊıÎŞĞ§·µ»Ø HAL_ERROR£¬µÈ´ı³¬Ê±·µ»Ø HAL_TIMEOUT£¬
- *         SPI ´«ÊäÊ§°ÜÊ±·µ»ØÏàÓ¦µÄ HAL ×´Ì¬¡£
+ * @brief åœ¨ä¸€æ¬¡ç‰‡é€‰å†…å‘é€å‘½ä»¤å¹¶åˆ‡æ¢åˆ°å•çº¿æ¥æ”¶ï¼Œè¯»å®Œåæ¢å¤å‘é€æ–¹å‘ã€‚
+ * @param cmd è¯»å–å‘½ä»¤ï¼Œå¦‚ 0x70 è¯»å–ç‰ˆæœ¬ï¼Œ0x40 è¯»å–æ¸©åº¦ã€‚
+ * @param[out] frame æ¥æ”¶ç¼“å†²åŒºï¼Œè‡³å°‘å¯å®¹çº³ length å­—èŠ‚ã€‚
+ * @param length æ€»æ¥æ”¶å­—èŠ‚æ•°ï¼ŒåŒ…å«åè®®è§„å®šçš„ç©ºå­—èŠ‚ã€‚
+ * @param wait_busy è¯»ç‰ˆæœ¬ä¼  0ï¼Œè¯»æ¸©åº¦ä¼  1ï¼Œåè€…æœ€å¤šç­‰å¾… BUSY é‡Šæ”¾ 1 ç§’ã€‚
+ * @return æˆåŠŸè¿”å› HAL_OKï¼Œå‚æ•°æ— æ•ˆè¿”å› HAL_ERRORï¼Œç­‰å¾…è¶…æ—¶è¿”å› HAL_TIMEOUTï¼Œ
+ *         SPI ä¼ è¾“å¤±è´¥æ—¶è¿”å›ç›¸åº”çš„ HAL çŠ¶æ€ã€‚
  */
 HAL_StatusTypeDef EPD_SPI_ReadFrame(uint8_t cmd, uint8_t *frame, uint16_t length,
                                     uint8_t wait_busy)
@@ -180,7 +180,7 @@ HAL_StatusTypeDef EPD_SPI_ReadFrame(uint8_t cmd, uint8_t *frame, uint16_t length
     status = HAL_SPI_Transmit(&hspi2, &cmd, 1, 1000);
     EPD_DC_H;
     SPI2_SetReadSpeed();
-    /* ÊÍ·Å¹²ÓÃµÄ SDA Ïß£¬ÈÃÆÁÄ»Çı¶¯Êı¾İ¡£ */
+    /* é‡Šæ”¾å…±ç”¨çš„ SDA çº¿ï¼Œè®©å±å¹•é©±åŠ¨æ•°æ®ã€‚ */
     SPI_1LINE_RX(&hspi2);
     if (status == HAL_OK && wait_busy)
     {
@@ -194,10 +194,10 @@ HAL_StatusTypeDef EPD_SPI_ReadFrame(uint8_t cmd, uint8_t *frame, uint16_t length
             }
         }
     }
-    /* Á¬Ğø½ÓÊÕÕûÖ¡¡£¶Á REV Ê±±£ÁôÊ×¸ö¿Õ×Ö½Ú£¬ÓÉÉÏ²ãÌø¹ı¡£ */
+    /* è¿ç»­æ¥æ”¶æ•´å¸§ã€‚è¯» REV æ—¶ä¿ç•™é¦–ä¸ªç©ºå­—èŠ‚ï¼Œç”±ä¸Šå±‚è·³è¿‡ã€‚ */
     if (status == HAL_OK)
         status = HAL_SPI_Receive(&hspi2, frame, length, 1000);
-    /* ¼´Ê¹³¬Ê±»ò´«ÊäÊ§°Ü£¬Ò²ÒªÊÍ·ÅÆ¬Ñ¡²¢»Ö¸´Ğ´ÈëÅäÖÃ¡£ */
+    /* å³ä½¿è¶…æ—¶æˆ–ä¼ è¾“å¤±è´¥ï¼Œä¹Ÿè¦é‡Šæ”¾ç‰‡é€‰å¹¶æ¢å¤å†™å…¥é…ç½®ã€‚ */
     __HAL_SPI_DISABLE(&hspi2);
     EPD_CS_H;
     SPI2_SetWriteSpeed();

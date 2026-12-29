@@ -1,15 +1,15 @@
-/* E0213A06 ºÚ°×ÏÔÊ¾Çı¶¯¡£ÆÁÄ»ÃüÁî¼¯ÖĞÔÚ±¾ÎÄ¼ş£¬SPI ·½ÏòºÍËÙÂÊÓÉ spi.c ¹ÜÀí¡£ */
+/* E0213A06 é»‘ç™½æ˜¾ç¤ºé©±åŠ¨ã€‚å±å¹•å‘½ä»¤é›†ä¸­åœ¨æœ¬æ–‡ä»¶ï¼ŒSPI æ–¹å‘å’Œé€Ÿç‡ç”± spi.c ç®¡ç†ã€‚ */
 #include "E0213A06.h"
 #include "gpio.h"
 #include "spi.h"
 #include <stdio.h>
 
-/* Õâ°æ OTP µÄ TR0~TR5 Îª GC£¬TR6~TR11 Îª DU¡£50 ÈÔÊôÓÚ GC¡£ */
+/* è¿™ç‰ˆ OTP çš„ TR0~TR5 ä¸º GCï¼ŒTR6~TR11 ä¸º DUã€‚50 ä»å±äº GCã€‚ */
 #define GC_MAX_VALUE 50U
 #define DU_OFFSET    50U
 #define BUSY_TIMEOUT_MS    30000U
 
-/* RST µÍµçÆ½¸´Î»¡£ÊÍ·ÅºóÓÉµ÷ÓÃ·½µÈ´ı BUSY ±ä¸ß£¬ÔÙ·ÃÎÊÆÁÄ»¡£ */
+/* RST ä½ç”µå¹³å¤ä½ã€‚é‡Šæ”¾åç”±è°ƒç”¨æ–¹ç­‰å¾… BUSY å˜é«˜ï¼Œå†è®¿é—®å±å¹•ã€‚ */
 static void EPD_Reset(void)
 {
     HAL_Delay(10);
@@ -20,7 +20,7 @@ static void EPD_Reset(void)
     EPD_Reset_H;
 }
 
-/* BUSY µÍµçÆ½±íÊ¾Ã¦¡£³¬Ê±ºóÍ£Ö¹£¬²»ÔÚ×´Ì¬Î´ÖªÊ±¼ÌĞøĞ´ÈëÏÂÒ»Ö¡¡£ */
+/* BUSY ä½ç”µå¹³è¡¨ç¤ºå¿™ã€‚è¶…æ—¶ååœæ­¢ï¼Œä¸åœ¨çŠ¶æ€æœªçŸ¥æ—¶ç»§ç»­å†™å…¥ä¸‹ä¸€å¸§ã€‚ */
 static void EPD_WaitBusy(void)
 {
     uint32_t start = HAL_GetTick();
@@ -34,10 +34,10 @@ static void EPD_WaitBusy(void)
     }
 }
 
-/* ¼ì²éÄ£×é¼æÈİĞÔ¡£ */
+/* æ£€æŸ¥æ¨¡ç»„å…¼å®¹æ€§ã€‚ */
 static void EPD_CheckRevision(void)
 {
-    /* 0x70 ·µ»ØÒ»¸ö¿Õ×Ö½ÚºÍÎå¸öÊı¾İ×Ö½Ú¡£±êÊ¶ÔÚÓĞĞ§Êı¾İµÄÏÂ±ê 1¡¢2¡£ */
+    /* 0x70 è¿”å›ä¸€ä¸ªç©ºå­—èŠ‚å’Œäº”ä¸ªæ•°æ®å­—èŠ‚ã€‚æ ‡è¯†åœ¨æœ‰æ•ˆæ•°æ®çš„ä¸‹æ ‡ 1ã€2ã€‚ */
     uint8_t frame[1 + 5];
     const uint8_t *rev = frame + 1;
     if (EPD_SPI_ReadFrame(0x70, frame, sizeof(frame), 0) != HAL_OK)
@@ -66,9 +66,9 @@ int8_t EPD_ReadTemperature(void)
     uint8_t raw = 0;
     EPD_WaitBusy();
     SPI2_Write_Cmd(0x41);
-    SPI2_Write_Data(0x00); /* Ñ¡ÔñÄÚ²¿ÎÂ¶È´«¸ĞÆ÷¡£ */
+    SPI2_Write_Data(0x00); /* é€‰æ‹©å†…éƒ¨æ¸©åº¦ä¼ æ„Ÿå™¨ã€‚ */
     EPD_WaitBusy();
-    /* 0x40 ¶ÁÎÂ¶È¡£×îºóÒ»¸ö²ÎÊıÎª 1£¬±íÊ¾·¢³öÃüÁîºóÏÈµÈ BUSY ÊÍ·Å¡£ */
+    /* 0x40 è¯»æ¸©åº¦ã€‚æœ€åä¸€ä¸ªå‚æ•°ä¸º 1ï¼Œè¡¨ç¤ºå‘å‡ºå‘½ä»¤åå…ˆç­‰ BUSY é‡Šæ”¾ã€‚ */
     if (EPD_SPI_ReadFrame(0x40, &raw, 1, 1) != HAL_OK)
     {
         printf("Temperature read failed\r\n");
@@ -77,7 +77,7 @@ int8_t EPD_ReadTemperature(void)
     return (int8_t)raw;
 }
 
-/* ²é±íÖµÓë´«¸ĞÆ÷¶ÁÊı·Ö¿ª£¬´®¿ÚÊ¼ÖÕÏÔÊ¾Ô­Ê¼ÓĞ·ûºÅÎÂ¶È¡£ */
+/* æŸ¥è¡¨å€¼ä¸ä¼ æ„Ÿå™¨è¯»æ•°åˆ†å¼€ï¼Œä¸²å£å§‹ç»ˆæ˜¾ç¤ºåŸå§‹æœ‰ç¬¦å·æ¸©åº¦ã€‚ */
 static uint8_t EPD_GetWaveformValue(EPD_RefreshMode mode, int8_t temperature)
 {
     int t = temperature;
@@ -87,7 +87,7 @@ static uint8_t EPD_GetWaveformValue(EPD_RefreshMode mode, int8_t temperature)
     if (mode == EPD_FULL)
         return (uint8_t)t;
 
-    /* 0 ¶È¼Ó 50 ÈÔÃüÖĞ GC¡£DU ´Ó 51 Æğ£¬×î¸ß 100 ÃüÖĞ TR11¡£ */
+    /* 0 åº¦åŠ  50 ä»å‘½ä¸­ GCã€‚DU ä» 51 èµ·ï¼Œæœ€é«˜ 100 å‘½ä¸­ TR11ã€‚ */
     if (t == 0) t = 1;
     return (uint8_t)(t + DU_OFFSET);
 }
@@ -103,13 +103,13 @@ void EPD_SelectWaveform(EPD_RefreshMode mode)
         return;
     }
 
-    /* Ã¿Ö¡ÏÈ¸´Î»ÔÙ²âÎÂ£¬±ÜÃâÑØÓÃÉÏÒ»Ö¡µÄ²¨ĞÎÉèÖÃ¡£ */
+    /* æ¯å¸§å…ˆå¤ä½å†æµ‹æ¸©ï¼Œé¿å…æ²¿ç”¨ä¸Šä¸€å¸§çš„æ³¢å½¢è®¾ç½®ã€‚ */
     EPD_Reset();
     EPD_WaitBusy();
     temperature = EPD_ReadTemperature();
     wave = EPD_GetWaveformValue(mode, temperature);
 
-    /* ¸ù¾İÎÂ¶ÈºÍË¢ĞÂÄ£Ê½Ñ¡Ôñ²¨ĞÎ¡£ */
+    /* æ ¹æ®æ¸©åº¦å’Œåˆ·æ–°æ¨¡å¼é€‰æ‹©æ³¢å½¢ã€‚ */
     SPI2_Write_Cmd(0xE0);
     SPI2_Write_Data(0x02);
 
@@ -117,31 +117,30 @@ void EPD_SelectWaveform(EPD_RefreshMode mode)
     SPI2_Write_Data(wave);
 
     printf("Temperature=%d C, mode=%s\r\n", (int)temperature, mode == EPD_FULL ? "GC" : "DU");
-    SPI2_Write_Cmd(0x04); /* ¿ªÆôÇı¶¯µçÔ´£¬µÈ´ı¾ÍĞ÷ºóÔÙĞ´Í¼¡£ */
+    SPI2_Write_Cmd(0x04); /* å¼€å¯é©±åŠ¨ç”µæºï¼Œç­‰å¾…å°±ç»ªåå†å†™å›¾ã€‚ */
     EPD_WaitBusy();
 }
 
-/* Á½ÖÖË¢ĞÂÄ£Ê½¶¼Ğ´Âú 250 ĞĞ£¬Ã¿ĞĞ 16 ×Ö½Ú£¬°üº¬ĞĞÎ²µÄ²¹ÆëÎ»¡£ */
+/* ä¸¤ç§åˆ·æ–°æ¨¡å¼éƒ½å†™æ»¡ 250 è¡Œï¼Œæ¯è¡Œ 16 å­—èŠ‚ï¼ŒåŒ…å«è¡Œå°¾çš„è¡¥é½ä½ã€‚ */
 static void EPD_WriteImage(uint8_t command, const uint8_t *image)
 {
     uint32_t i;
     SPI2_Write_Cmd(command);
     for (i = 0; i < EPD_FRAME_BYTES; ++i)
     {
-        /* ¹¤³ÌÍ¼Æ¬ÓëÄ£×éĞèÒªµÄºÚ°×¼«ĞÔÏà·´¡£ */
-        SPI2_Write_Data((uint8_t)~image[i]);
+        SPI2_Write_Data(image[i]);
     }
 }
 
 static void EPD_Update(void)
 {
-    SPI2_Write_Cmd(0x04); /* POWER ON£ºĞ´Í¼ºóÔÙ´ÎÉÏµç¡£ */
+    SPI2_Write_Cmd(0x04); /* POWER ONï¼šå†™å›¾åå†æ¬¡ä¸Šç”µã€‚ */
     EPD_WaitBusy();
 
-    SPI2_Write_Cmd(0x12); /* DISPLAY REFRESH£º´¥·¢Ë¢ĞÂ¡£ */
+    SPI2_Write_Cmd(0x12); /* DISPLAY REFRESHï¼šè§¦å‘åˆ·æ–°ã€‚ */
     EPD_WaitBusy();
 
-    SPI2_Write_Cmd(0x02); /* POWER OFF£º¹Ø±ÕÇı¶¯µçÔ´¡£ */
+    SPI2_Write_Cmd(0x02); /* POWER OFFï¼šå…³é—­é©±åŠ¨ç”µæºã€‚ */
     EPD_WaitBusy();
 }
 
@@ -154,7 +153,7 @@ void EPD_DisplayImage(const uint8_t *new_dat, const uint8_t *old_dat)
         return;
     }
 
-    /* ½Ó¿Ú²ÎÊı°´ĞÂÍ¼¡¢¾ÉÍ¼ÅÅÁĞ£¬·¢ËÍÊ±ÏÈĞ´¾ÉÍ¼ 0x10£¬ÔÙĞ´ĞÂÍ¼ 0x13¡£ */
+    /* æ¥å£å‚æ•°æŒ‰æ–°å›¾ã€æ—§å›¾æ’åˆ—ï¼Œå‘é€æ—¶å…ˆå†™æ—§å›¾ 0x10ï¼Œå†å†™æ–°å›¾ 0x13ã€‚ */
     EPD_WriteImage(0x10, old_dat);
     EPD_WriteImage(0x13, new_dat);
     EPD_Update();
@@ -162,7 +161,7 @@ void EPD_DisplayImage(const uint8_t *new_dat, const uint8_t *old_dat)
 
 void EPD_Sleep(void)
 {
-    /* DEEP SLEEP£º½øÈëÉî¶ÈË¯Ãß¡£ÔÙ´ÎÏÔÊ¾Ç°µ÷ÓÃ EPD_Init()¡£ */
+    /* DEEP SLEEPï¼šè¿›å…¥æ·±åº¦ç¡çœ ã€‚å†æ¬¡æ˜¾ç¤ºå‰è°ƒç”¨ EPD_Init()ã€‚ */
     SPI2_Write_Cmd(0x07);
     SPI2_Write_Data(0xA5);
 }

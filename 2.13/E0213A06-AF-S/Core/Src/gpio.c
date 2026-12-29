@@ -55,7 +55,7 @@ void MX_GPIO_Init(void)
   /*Configure GPIO pin Output Level */
   HAL_GPIO_WritePin(EPD_Reset_GPIO_Port, EPD_Reset_Pin, GPIO_PIN_RESET);
 
-  /* PB12 ÎªµÍÓĞĞ§Æ¬Ñ¡£¬PB3 Ñ¡ÔñÃüÁî»òÊı¾İ¡£PB3¡¢PB4 ÓÃ×÷ GPIO£¬µ÷ÊÔÊ¹ÓÃ SWD¡£ */
+  /* PB12 ä¸ºä½æœ‰æ•ˆç‰‡é€‰ï¼ŒPB3 é€‰æ‹©å‘½ä»¤æˆ–æ•°æ®ã€‚PB3ã€PB4 ç”¨ä½œ GPIOï¼Œè°ƒè¯•ä½¿ç”¨ SWDã€‚ */
   /*Configure GPIO pins : EPD_SPI_CS_Pin EPD_DC_Pin */
   GPIO_InitStruct.Pin = EPD_SPI_CS_Pin|EPD_DC_Pin;
   GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
@@ -63,7 +63,7 @@ void MX_GPIO_Init(void)
   GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
   HAL_GPIO_Init(GPIOB, &GPIO_InitStruct);
 
-  /* PA8 Êä³öµÍµçÆ½¸´Î»ÆÁÄ»£¬¸´Î»Ê±Ğò¼û EPD_Reset()¡£ */
+  /* PA8 è¾“å‡ºä½ç”µå¹³å¤ä½å±å¹•ï¼Œå¤ä½æ—¶åºè§ EPD_Reset()ã€‚ */
   /*Configure GPIO pin : EPD_Reset_Pin */
   GPIO_InitStruct.Pin = EPD_Reset_Pin;
   GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
@@ -71,7 +71,7 @@ void MX_GPIO_Init(void)
   GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
   HAL_GPIO_Init(EPD_Reset_GPIO_Port, &GPIO_InitStruct);
 
-  /* PB4 ¶ÁÈ¡ÆÁÄ»×´Ì¬£¬µÍµçÆ½Ã¦£¬¸ßµçÆ½¿ÕÏĞ¡£ */
+  /* PB4 è¯»å–å±å¹•çŠ¶æ€ï¼Œä½ç”µå¹³å¿™ï¼Œé«˜ç”µå¹³ç©ºé—²ã€‚ */
   /*Configure GPIO pin : EPD_Busy_Pin */
   GPIO_InitStruct.Pin = EPD_Busy_Pin;
   GPIO_InitStruct.Mode = GPIO_MODE_INPUT;

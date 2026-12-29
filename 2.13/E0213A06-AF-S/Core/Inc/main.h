@@ -11,7 +11,7 @@ extern "C" {
 
 void Error_Handler(void);
 
-/* °å¼¶Òı½Å£¬SPI2 µÄ SCK ºÍ SDA ÓÉ HAL_SPI_MspInit ÅäÖÃ¡£ */
+/* æ¿çº§å¼•è„šï¼ŒSPI2 çš„ SCK å’Œ SDA ç”± HAL_SPI_MspInit é…ç½®ã€‚ */
 #define EPD_SPI_CS_Pin GPIO_PIN_12
 #define EPD_SPI_CS_GPIO_Port GPIOB
 #define EPD_Reset_Pin GPIO_PIN_8

@@ -12,14 +12,14 @@
 
 ## 预期画面
 
-复位开发板后，屏幕按下表顺序显示一次。**第三张测试图会一直保留**，想重看演示时请再次复位开发板。
+上电或复位后先全刷白屏，再按下表从左到右显示。前三帧每次刷新完成后等待 **1.5 秒**，然后开始下一帧的准备工作。实际切换时间还包括测温、传输和屏幕刷新。最后屏幕进入深度睡眠，保留 AVD 画面。
 
-| ① 全刷 | ② 局刷 | ③ 局刷后休眠 |
+| 第 2 帧 · 局刷 | 第 3 帧 · 局刷 | 第 4 帧 · 全刷 |
 | :---: | :---: | :---: |
-| ![左黑右白](BW_ZY.png) | ![上黑下白](BW_SX.png) | ![条码、灰阶和文字测试图](PT_122H_250V.png) |
-| 左黑右白 | 上黑下白 | 条码、色块和文字 |
+| ![苹果](assets/APPLE.png) | ![鲸鱼](assets/WHALE.png) | ![AVD 标识](assets/AVD.png) |
+| `APPLE` | `WHALE` | `AVD` |
 
-以上预览由 [pic.c](BSP/Picture/pic.c) 中的原始图像数据生成。实际对比度和刷新过程以实屏为准。
+预览按 122 × 250 的取模方向展示，逆时针旋转 90° 即可横向阅读。图片源文件见 [assets](assets/)，对应数组见 [pic.c](BSP/Picture/pic.c)。
 
 ## 准备工作
 
@@ -74,7 +74,7 @@ STM32F103C8T6          配套驱动板
 
 - 确认日志显示 `Panel check passed`。失败时先检查屏幕版本、SDA 双向连接和时钟。
 - 确认温度与环境相符。
-- 确认依次全刷一次、局刷两次，第三张停留且不回白。若局刷残影异常，先核对旧图与 OTP 波形。
+- 确认串口依次输出 `Frame 1` 至 `Frame 4`，模式依次为 GC、DU、DU、GC。屏幕先清白，再显示苹果、鲸鱼，最后保留 AVD。若局刷残影异常，先核对旧图与 OTP 波形。
 - 常规 BUSY 等待上限为 30 秒，温度命令后的等待上限为 1 秒。超时后演示停止，检查接线和供电后复位重试。
 
 ## 常见问题
@@ -82,9 +82,9 @@ STM32F103C8T6          配套驱动板
 | 屏幕现象 | 建议操作 |
 | --- | --- |
 | 一直白屏或保留上次的画面 | 复位开发板并查看串口。先检查供电、共地和接线，再按下表排查版本读取。 |
-| 只显示左右或上下黑白分区 | 这两张是测试图。若一直没有第三张，请检查最后一条串口日志。 |
-| 停在条码测试图，断电后仍有画面 | 这是预期结果。电子纸断电后可保留画面，重新上电或复位可再次演示。 |
-| 换图后出现错行或黑白颠倒 | 先换回原图验证，再检查每行是否为 16 字节、黑色是否编码为 1。 |
+| 停在苹果或鲸鱼画面 | 若一直没有下一帧，请检查最后一条串口日志。 |
+| 停在 AVD 画面，断电后仍有画面 | 这是预期结果。电子纸断电后可保留画面，重新上电或复位可再次演示。 |
+| 换图后出现错行或黑白颠倒 | 先换回原图验证，再检查每行是否为 16 字节、黑色是否编码为 0。 |
 
 ### 根据串口日志排查
 
@@ -107,42 +107,43 @@ STM32F103C8T6          配套驱动板
 
 ## 如何修改演示
 
-以下代码在 GPIO、USART1 和 SPI2 初始化完成后执行。
+[main.c](Core/Src/main.c) 在初始化 GPIO、USART1 和 SPI2 后执行以下流程。修改文件顶部的 `EPD_FRAME_INTERVAL_MS` 即可统一调整等待时间，单位为毫秒。
 
 ```c
+#define EPD_FRAME_INTERVAL_MS 1500U
+
 EPD_Init();
 EPD_SelectWaveform(EPD_FULL);
-EPD_DisplayImage(BW_ZY, ALL_W);
+EPD_DisplayImage(ALL_W, ALL_W);
+HAL_Delay(EPD_FRAME_INTERVAL_MS);
 EPD_SelectWaveform(EPD_PARTIAL);
-EPD_DisplayImage(BW_SX, BW_ZY);
+EPD_DisplayImage(APPLE, ALL_W);
+HAL_Delay(EPD_FRAME_INTERVAL_MS);
 EPD_SelectWaveform(EPD_PARTIAL);
-EPD_DisplayImage(PT_122H_250V, BW_SX);
+EPD_DisplayImage(WHALE, APPLE);
+HAL_Delay(EPD_FRAME_INTERVAL_MS);
+EPD_SelectWaveform(EPD_FULL);
+EPD_DisplayImage(AVD, WHALE);
 EPD_Sleep();
 ```
 
-深度睡眠后要再次显示，先调用 `EPD_Init()`，再依次调用 `EPD_SelectWaveform()` 和 `EPD_DisplayImage()`。若不能确定当前画面，按示例从全刷开始。屏幕休眠后 MCU 在循环中执行 `__WFI()`，本例没有配置整板低功耗模式。
-
-在 [main.c](Core/Src/main.c) 中逐张写图。先用 `EPD_SelectWaveform()` 选择刷新模式，再调用 `EPD_DisplayImage(新图, 旧图)`。第一张以全白为旧图，后续每张的旧图都填上一张的新图。
-
-| 帧 | 旧图 | 新图 | 模式 |
-| --- | --- | --- | --- |
-| 1 | ALL_W | BW_ZY | 全刷 |
-| 2 | BW_ZY | BW_SX | 局刷 |
-| 3 | BW_SX | PT_122H_250V | 局刷 |
+`EPD_DisplayImage(新图, 旧图)` 的第二个参数应与上一帧画面一致。上电时无法确认屏幕内容，示例以全白为旧图先全刷清屏。屏幕休眠后 MCU 循环执行 `__WFI()`，没有配置整板低功耗模式。再次显示前需调用 `EPD_Init()`。
 
 ### 替换图片
 
-1. 生成 122 × 250 的单色像素数据，按行排列，每字节高位在前，黑为 1，白为 0。每行最后一个字节仅使用最高两位，低六位补 0。不要包含 BMP 文件头或调色板。
-2. 在 [pic.c](BSP/Picture/pic.c) 中定义 `const uint8_t` 数组，在 [pic.h](BSP/Picture/pic.h) 中添加对应的 `extern` 声明。每行 16 字节，250 行共 4000 字节。驱动会取反，白底数组应填 0x00。接口不接收长度参数，调用前请核对数组大小。
-3. 替换当前帧的新图，同时替换下一帧的旧图。例如第二帧改用 `MY_IMAGE`，第三帧就应调用 `EPD_DisplayImage(PT_122H_250V, MY_IMAGE)`。
-
-例如，只替换第二张图时，保留原来的第一帧和休眠代码，将第二、三帧改为以下调用。
+1. 准备 122 × 250 的单色图片。按从上到下、从左到右的顺序取模，高位在前，**白为 1，黑为 0**。每行有 16 字节，最后一个字节的高两位为像素，低六位补 1。全白帧填 `0xFF`。驱动直接发送数据，不取反。
+2. 在 [pic.c](BSP/Picture/pic.c) 中定义 `const uint8_t MY_IMAGE[]`，只放像素数据，不含文件头或调色板。在文件末尾追加 `CHECK_FRAME(MY_IMAGE);`，编译时会核对长度是否为 4000 字节。保留空方括号，以免数组自动补零掩盖长度错误。
+3. 在 [pic.h](BSP/Picture/pic.h) 中声明 `extern const uint8_t MY_IMAGE[];`。大小写必须与定义一致。
+4. 同步更新当前帧的新图和下一帧的旧图。例如替换苹果时，将两次局刷改为以下调用，保留前后的全刷和休眠步骤。
 
 ```c
 EPD_SelectWaveform(EPD_PARTIAL);
-EPD_DisplayImage(MY_IMAGE, BW_ZY);
+EPD_DisplayImage(MY_IMAGE, ALL_W);
+HAL_Delay(EPD_FRAME_INTERVAL_MS);
+
 EPD_SelectWaveform(EPD_PARTIAL);
-EPD_DisplayImage(PT_122H_250V, MY_IMAGE);
+EPD_DisplayImage(WHALE, MY_IMAGE);
+HAL_Delay(EPD_FRAME_INTERVAL_MS);
 ```
 
 ### 刷新模式与温度
@@ -161,7 +162,7 @@ EPD_DisplayImage(PT_122H_250V, MY_IMAGE);
 
 ## 目录与依赖
 
-中文 C 源码和头文件使用 GB2312，可用 GBK 打开。保存时请避免引入 GB2312 以外的字符。Markdown 使用 UTF-8。
+本项目的 Core、BSP 源文件和 Markdown 文档使用 UTF-8。若中文注释显示异常，请将编辑器编码设为 UTF-8。
 
 - Core 放置 STM32 初始化和外设接口。
 - BSP/EPD 放置屏幕驱动，BSP/Picture 保存三张示例图片和全白底图。
@@ -180,4 +181,4 @@ EPD_DisplayImage(PT_122H_250V, MY_IMAGE);
 
 保留 [STM32 HAL](Drivers/STM32F1xx_HAL_Driver/LICENSE.txt)、[CMSIS](Drivers/CMSIS/LICENSE.txt) 和 [STM32F1 设备支持](Drivers/CMSIS/Device/ST/STM32F1xx/LICENSE.txt) 各自的许可声明。HAL 与设备支持文件分别说明了软件包许可及其适用条件。Core 中的 ST 模板和启动文件保留原始声明。
 
-当前未指定项目自有代码及示例图片的开源许可证。第三方组件的许可不代表对这些内容的授权。
+项目自有程序代码采用 [MIT 许可证](../../LICENSE)。AVD 名称与标识、示例 PNG 和对应的图片数组不在该许可范围内。如需在其他产品中使用这些素材，请先联系 AVD 确认授权。

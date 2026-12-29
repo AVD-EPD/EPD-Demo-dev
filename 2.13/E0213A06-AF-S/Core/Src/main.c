@@ -1,15 +1,17 @@
-/* STM32F103C8T6 + E0213A06¡£ÈıÕÅÍ¼ÒÀ´ÎÈ«Ë¢¡¢¾ÖË¢¡¢¾ÖË¢¡£ */
+/* E0213A06-AF-S: clear (GC), APPLE (DU), WHALE (DU), AVD (GC), sleep. */
 #include "main.h"
 #include <stdio.h>
 
-/* °å¼¶ÍâÉè */
+/* æ¿çº§å¤–è®¾ */
 #include "gpio.h"
 #include "spi.h"
 #include "usart.h"
 
-/* ÆÁÄ»Çı¶¯ºÍÍ¼Æ¬×ÊÔ´ */
+/* å±å¹•é©±åŠ¨å’Œå›¾ç‰‡èµ„æº */
 #include "E0213A06.h"
 #include "pic.h"
+
+#define EPD_FRAME_INTERVAL_MS 1500U
 
 void SystemClock_Config(void);
 
@@ -24,31 +26,33 @@ int main(void)
     printf("E0213A06 display demo\r\n");
     EPD_Init();
 
-    /* »»Í¼Ê±ÔÚ pic.c ¶¨ÒåÊı×é²¢ÔÚ pic.h ÉùÃ÷¡£ÈôÌæ»»µÚÒ»ÕÅÍ¼£¬
-       »¹ÒªÍ¬²½ĞŞ¸ÄµÚ¶ş´Î EPD_DisplayImage() µÄ¾ÉÍ¼²ÎÊı¡£Ã¿Ö¡Ğ´Í¼Ç°¶¼ÒªÑ¡Ôñ²¨ĞÎ¡£ */
-    /* EPD_DisplayImage(ĞÂÍ¼, ¾ÉÍ¼)¡£µÚÒ»ÕÅÈ«Ë¢£¬¾ÉÍ¼°´È«°×´¦Àí¡£ */
+    /* EPD_DisplayImage(new image, previous image). */
     printf("Frame 1\r\n");
     EPD_SelectWaveform(EPD_FULL);
-    EPD_DisplayImage(BW_ZY, ALL_W);
+    EPD_DisplayImage(ALL_W, ALL_W);
+    HAL_Delay(EPD_FRAME_INTERVAL_MS);
 
-    /* µÚ¶şÕÅ¾ÖË¢£¬¾ÉÍ¼ÊÇµÚÒ»ÕÅ¡£ */
     printf("Frame 2\r\n");
     EPD_SelectWaveform(EPD_PARTIAL);
-    EPD_DisplayImage(BW_SX, BW_ZY);
+    EPD_DisplayImage(APPLE, ALL_W);
+    HAL_Delay(EPD_FRAME_INTERVAL_MS);
 
-    /* µÚÈıÕÅ¾ÖË¢£¬¾ÉÍ¼ÊÇµÚ¶şÕÅ¡£ */
     printf("Frame 3\r\n");
     EPD_SelectWaveform(EPD_PARTIAL);
-    EPD_DisplayImage(PT_122H_250V, BW_SX);
+    EPD_DisplayImage(WHALE, APPLE);
+    HAL_Delay(EPD_FRAME_INTERVAL_MS);
 
-    /* ÈçĞè¼ÌĞø¾ÖË¢£¬ÔÚĞİÃßÇ°×·¼Ó EPD_SelectWaveform() ºÍ EPD_DisplayImage(ĞÂÍ¼, PT_122H_250V)¡£ */
+    printf("Frame 4\r\n");
+    EPD_SelectWaveform(EPD_FULL);
+    EPD_DisplayImage(AVD, WHALE);
+
     EPD_Sleep();
 
-    /* ²»ÔÙ»Ø°×»òÖØ¸´Ë¢ĞÂ¡£ÆÁÄ»ĞİÃßºó±£Áô×îºóÒ»Ö¡¡£ */
+    /* ä¸å†å›ç™½æˆ–é‡å¤åˆ·æ–°ã€‚å±å¹•ä¼‘çœ åä¿ç•™æœ€åä¸€å¸§ã€‚ */
     for (;;) { __WFI(); }
 }
 
-/* 12 MHz Íâ²¿¾§ÕñÁù±¶Æµ¡£APB1 Îª 36 MHz£¬¹© SPI2 Ê¹ÓÃ¡£ */
+/* 12 MHz å¤–éƒ¨æ™¶æŒ¯å…­å€é¢‘ã€‚APB1 ä¸º 36 MHzï¼Œä¾› SPI2 ä½¿ç”¨ã€‚ */
 void SystemClock_Config(void)
 {
   RCC_OscInitTypeDef RCC_OscInitStruct = {0};
