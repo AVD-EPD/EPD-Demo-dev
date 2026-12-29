@@ -34,7 +34,7 @@ static void EPD_WaitBusy(void)
     }
 }
 
-/* 读取 REV，核对本示例要求的标识 0x42、0x57。 */
+/* 检查模组兼容性。 */
 static void EPD_CheckRevision(void)
 {
     /* 0x70 返回一个空字节和五个数据字节。标识在有效数据的下标 1、2。 */
@@ -42,11 +42,10 @@ static void EPD_CheckRevision(void)
     const uint8_t *rev = frame + 1;
     if (EPD_SPI_ReadFrame(0x70, frame, sizeof(frame), 0) != HAL_OK)
     {
-        printf("REV read failed\r\n");
+        printf("Panel check failed\r\n");
         Error_Handler();
         return;
     }
-    printf("REV: %02X %02X %02X\r\n", rev[1], rev[2], rev[3]);
     if (rev[1] != 0x42 || rev[2] != 0x57)
     {
         printf("Unexpected panel revision\r\n");
@@ -59,6 +58,7 @@ void EPD_Init(void)
     EPD_Reset();
     EPD_WaitBusy();
     EPD_CheckRevision();
+    printf("Panel check passed\r\n");
 }
 
 int8_t EPD_ReadTemperature(void)
@@ -103,23 +103,20 @@ void EPD_SelectWaveform(EPD_RefreshMode mode)
         return;
     }
 
-    /* 每帧先复位再测温，避免沿用上一帧的 E5 设定。 */
+    /* 每帧先复位再测温，避免沿用上一帧的波形设置。 */
     EPD_Reset();
     EPD_WaitBusy();
     temperature = EPD_ReadTemperature();
     wave = EPD_GetWaveformValue(mode, temperature);
 
-    /* 本屏 OTP 的配置顺序：先写 0xE0 = 0x02，再通过 0xE5 指定查表值。
-       例如实测 19 摄氏度时，GC 写 19，DU 写 69。偏移量只用于选波形。 */
+    /* 根据温度和刷新模式选择波形。 */
     SPI2_Write_Cmd(0xE0);
     SPI2_Write_Data(0x02);
 
     SPI2_Write_Cmd(0xE5);
     SPI2_Write_Data(wave);
 
-    printf("Temperature=%d C, mode=%s, E5=%u (0x%02X)\r\n",
-           (int)temperature, mode == EPD_FULL ? "GC" : "DU",
-           (unsigned)wave, (unsigned)wave);
+    printf("Temperature=%d C, mode=%s\r\n", (int)temperature, mode == EPD_FULL ? "GC" : "DU");
     SPI2_Write_Cmd(0x04); /* 开启驱动电源，等待就绪后再写图。 */
     EPD_WaitBusy();
 }
@@ -131,7 +128,7 @@ static void EPD_WriteImage(uint8_t command, const uint8_t *image)
     SPI2_Write_Cmd(command);
     for (i = 0; i < EPD_FRAME_BYTES; ++i)
     {
-        /* 工程图片与控制器需要的黑白极性相反。 */
+        /* 工程图片与模组需要的黑白极性相反。 */
         SPI2_Write_Data((uint8_t)~image[i]);
     }
 }
