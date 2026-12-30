@@ -2,12 +2,12 @@
 #include "main.h"
 #include <stdio.h>
 
-/* 板级外设 */
+/* Board peripherals */
 #include "gpio.h"
 #include "spi.h"
 #include "usart.h"
 
-/* 屏幕驱动和图片资源 */
+/* Display driver and image assets */
 #include "E0213A06.h"
 #include "pic.h"
 
@@ -48,11 +48,11 @@ int main(void)
 
     EPD_Sleep();
 
-    /* 不再回白或重复刷新。屏幕休眠后保留最后一帧。 */
+    /* Leave the panel asleep with the last frame visible. Skip further clears and refreshes. */
     for (;;) { __WFI(); }
 }
 
-/* 12 MHz 外部晶振六倍频。APB1 为 36 MHz，供 SPI2 使用。 */
+/* Multiply the 12 MHz external crystal frequency by six. APB1 supplies SPI2 with a 36 MHz clock. */
 void SystemClock_Config(void)
 {
   RCC_OscInitTypeDef RCC_OscInitStruct = {0};

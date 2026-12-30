@@ -55,7 +55,7 @@ void MX_GPIO_Init(void)
   /*Configure GPIO pin Output Level */
   HAL_GPIO_WritePin(EPD_Reset_GPIO_Port, EPD_Reset_Pin, GPIO_PIN_RESET);
 
-  /* PB12 为低有效片选，PB3 选择命令或数据。PB3、PB4 用作 GPIO，调试使用 SWD。 */
+  /* PB12 is active-low chip select. PB3 selects command or data. Use SWD for debugging to free PB3 and PB4 for GPIO. */
   /*Configure GPIO pins : EPD_SPI_CS_Pin EPD_DC_Pin */
   GPIO_InitStruct.Pin = EPD_SPI_CS_Pin|EPD_DC_Pin;
   GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
@@ -63,7 +63,7 @@ void MX_GPIO_Init(void)
   GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
   HAL_GPIO_Init(GPIOB, &GPIO_InitStruct);
 
-  /* PA8 输出低电平复位屏幕，复位时序见 EPD_Reset()。 */
+  /* Drive PA8 low to reset the panel. See EPD_Reset() for timing. */
   /*Configure GPIO pin : EPD_Reset_Pin */
   GPIO_InitStruct.Pin = EPD_Reset_Pin;
   GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
@@ -71,7 +71,7 @@ void MX_GPIO_Init(void)
   GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
   HAL_GPIO_Init(EPD_Reset_GPIO_Port, &GPIO_InitStruct);
 
-  /* PB4 读取屏幕状态，低电平忙，高电平空闲。 */
+  /* PB4 reads the panel status. Low means busy and high means idle. */
   /*Configure GPIO pin : EPD_Busy_Pin */
   GPIO_InitStruct.Pin = EPD_Busy_Pin;
   GPIO_InitStruct.Mode = GPIO_MODE_INPUT;

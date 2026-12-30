@@ -112,8 +112,8 @@ void HAL_SPI_MspDeInit(SPI_HandleTypeDef* spiHandle)
   }
 }
 
-/* SPI2 单线半双工通信，PB15 同时用于发送和接收。 */
-/* APB1 为 36 MHz。发送用 9 MHz，单线接收用 1.125 MHz。 */
+/* SPI2 uses PB15 for both transmit and receive in single-wire half-duplex mode. */
+/* With APB1 at 36 MHz, transmit at 9 MHz and receive at 1.125 MHz. */
 #define SPI2_WRITE_PRESCALER  SPI_BAUDRATEPRESCALER_4
 #define SPI2_READ_PRESCALER   SPI_BAUDRATEPRESCALER_32
 
@@ -135,7 +135,7 @@ static void SPI2_SetReadSpeed(void)
 	SPI2_SetBaudrate(SPI2_READ_PRESCALER);
 }
 
-/* 每字节独立片选，保持原板时序。传输失败时先释放片选。 */
+/* Assert chip select separately for each byte to preserve board timing. Release it before handling a transfer error. */
 static void WriteByte(uint8_t value)
 {
     HAL_StatusTypeDef status;
@@ -145,7 +145,7 @@ static void WriteByte(uint8_t value)
     if (status != HAL_OK) Error_Handler();
 }
 
-/* DC 低电平表示命令，高电平表示参数或图像数据。 */
+/* Drive DC low for commands and high for parameters or image data. */
 void SPI2_Write_Cmd(uint8_t value)
 {
     EPD_DC_L;
@@ -159,13 +159,13 @@ void SPI2_Write_Data(uint8_t value)
 }
 
 /**
- * @brief 在一次片选内发送命令并切换到单线接收，读完后恢复发送方向。
- * @param cmd 读取命令，如 0x70 读取版本，0x40 读取温度。
- * @param[out] frame 接收缓冲区，至少可容纳 length 字节。
- * @param length 总接收字节数，包含协议规定的空字节。
- * @param wait_busy 读版本传 0，读温度传 1，后者最多等待 BUSY 释放 1 秒。
- * @return 成功返回 HAL_OK，参数无效返回 HAL_ERROR，等待超时返回 HAL_TIMEOUT，
- *         SPI 传输失败时返回相应的 HAL 状态。
+ * @brief Keep chip select asserted while sending the command and switching to single-wire reception. Restore transmit mode after reading.
+ * @param cmd Read command, e.g. 0x70 for version or 0x40 for temperature.
+ * @param[out] frame Receive buffer with space for at least length bytes.
+ * @param length Total bytes to receive, including any required dummy bytes.
+ * @param wait_busy Pass 0 for version reads or 1 for temperature reads to wait up to one second for BUSY to clear.
+ * @return HAL_OK on success, HAL_ERROR for invalid arguments, HAL_TIMEOUT if the wait expires,
+ *         or the corresponding HAL status on SPI transfer failure.
  */
 HAL_StatusTypeDef EPD_SPI_ReadFrame(uint8_t cmd, uint8_t *frame, uint16_t length,
                                     uint8_t wait_busy)
@@ -180,7 +180,7 @@ HAL_StatusTypeDef EPD_SPI_ReadFrame(uint8_t cmd, uint8_t *frame, uint16_t length
     status = HAL_SPI_Transmit(&hspi2, &cmd, 1, 1000);
     EPD_DC_H;
     SPI2_SetReadSpeed();
-    /* 释放共用的 SDA 线，让屏幕驱动数据。 */
+    /* Release the shared SDA line so the panel can drive it. */
     SPI_1LINE_RX(&hspi2);
     if (status == HAL_OK && wait_busy)
     {
@@ -194,10 +194,10 @@ HAL_StatusTypeDef EPD_SPI_ReadFrame(uint8_t cmd, uint8_t *frame, uint16_t length
             }
         }
     }
-    /* 连续接收整帧。读 REV 时保留首个空字节，由上层跳过。 */
+    /* Receive the entire frame in one transfer. Keep the leading REV dummy byte for the caller to skip. */
     if (status == HAL_OK)
         status = HAL_SPI_Receive(&hspi2, frame, length, 1000);
-    /* 即使超时或传输失败，也要释放片选并恢复写入配置。 */
+    /* Release chip select and restore write settings even after a timeout or transfer failure. */
     __HAL_SPI_DISABLE(&hspi2);
     EPD_CS_H;
     SPI2_SetWriteSpeed();

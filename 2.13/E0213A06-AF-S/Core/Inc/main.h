@@ -11,7 +11,7 @@ extern "C" {
 
 void Error_Handler(void);
 
-/* 板级引脚，SPI2 的 SCK 和 SDA 由 HAL_SPI_MspInit 配置。 */
+/* Board pin assignments. HAL_SPI_MspInit configures SPI2 SCK and SDA. */
 #define EPD_SPI_CS_Pin GPIO_PIN_12
 #define EPD_SPI_CS_GPIO_Port GPIOB
 #define EPD_Reset_Pin GPIO_PIN_8

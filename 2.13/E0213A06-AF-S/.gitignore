@@ -14,7 +14,4 @@ Thumbs.db
 /keilkill.bat
 /dist/
 /.release-check/
-# Retired local previews
-/CAT.png
-/sun.png
 .DS_Store

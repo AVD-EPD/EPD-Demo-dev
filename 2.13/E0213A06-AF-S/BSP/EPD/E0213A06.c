@@ -1,15 +1,15 @@
-/* E0213A06 黑白显示驱动。屏幕命令集中在本文件，SPI 方向和速率由 spi.c 管理。 */
+/* E0213A06 monochrome display driver. This file handles panel commands. spi.c controls SPI direction and speed. */
 #include "E0213A06.h"
 #include "gpio.h"
 #include "spi.h"
 #include <stdio.h>
 
-/* 这版 OTP 的 TR0~TR5 为 GC，TR6~TR11 为 DU。50 仍属于 GC。 */
+/* This OTP revision uses GC for TR0-TR5 and DU for TR6-TR11. A lookup value of 50 still selects GC. */
 #define GC_MAX_VALUE 50U
 #define DU_OFFSET    50U
 #define BUSY_TIMEOUT_MS    30000U
 
-/* RST 低电平复位。释放后由调用方等待 BUSY 变高，再访问屏幕。 */
+/* RST is active low. After releasing it, the caller must wait for BUSY to go high before accessing the panel. */
 static void EPD_Reset(void)
 {
     HAL_Delay(10);
@@ -20,7 +20,7 @@ static void EPD_Reset(void)
     EPD_Reset_H;
 }
 
-/* BUSY 低电平表示忙。超时后停止，不在状态未知时继续写入下一帧。 */
+/* BUSY is active low. Stop on timeout because the panel state is unknown. */
 static void EPD_WaitBusy(void)
 {
     uint32_t start = HAL_GetTick();
@@ -34,10 +34,10 @@ static void EPD_WaitBusy(void)
     }
 }
 
-/* 检查模组兼容性。 */
+/* Check panel compatibility. */
 static void EPD_CheckRevision(void)
 {
-    /* 0x70 返回一个空字节和五个数据字节。标识在有效数据的下标 1、2。 */
+    /* 0x70 returns one dummy byte followed by five data bytes. Data bytes 1 and 2 (zero-based) hold the ID. */
     uint8_t frame[1 + 5];
     const uint8_t *rev = frame + 1;
     if (EPD_SPI_ReadFrame(0x70, frame, sizeof(frame), 0) != HAL_OK)
@@ -66,9 +66,9 @@ int8_t EPD_ReadTemperature(void)
     uint8_t raw = 0;
     EPD_WaitBusy();
     SPI2_Write_Cmd(0x41);
-    SPI2_Write_Data(0x00); /* 选择内部温度传感器。 */
+    SPI2_Write_Data(0x00); /* Select the internal temperature sensor. */
     EPD_WaitBusy();
-    /* 0x40 读温度。最后一个参数为 1，表示发出命令后先等 BUSY 释放。 */
+    /* 0x40 reads the temperature. Set the last argument to 1 to wait for BUSY to clear after sending the command. */
     if (EPD_SPI_ReadFrame(0x40, &raw, 1, 1) != HAL_OK)
     {
         printf("Temperature read failed\r\n");
@@ -77,7 +77,7 @@ int8_t EPD_ReadTemperature(void)
     return (int8_t)raw;
 }
 
-/* 查表值与传感器读数分开，串口始终显示原始有符号温度。 */
+/* Keep the lookup value separate so the serial log always shows the raw signed temperature. */
 static uint8_t EPD_GetWaveformValue(EPD_RefreshMode mode, int8_t temperature)
 {
     int t = temperature;
@@ -87,7 +87,7 @@ static uint8_t EPD_GetWaveformValue(EPD_RefreshMode mode, int8_t temperature)
     if (mode == EPD_FULL)
         return (uint8_t)t;
 
-    /* 0 度加 50 仍命中 GC。DU 从 51 起，最高 100 命中 TR11。 */
+    /* Adding 50 at 0 C still selects GC. DU starts at 51 and the maximum value of 100 selects TR11. */
     if (t == 0) t = 1;
     return (uint8_t)(t + DU_OFFSET);
 }
@@ -103,13 +103,13 @@ void EPD_SelectWaveform(EPD_RefreshMode mode)
         return;
     }
 
-    /* 每帧先复位再测温，避免沿用上一帧的波形设置。 */
+    /* Reset before measuring temperature for each frame to clear the previous waveform settings. */
     EPD_Reset();
     EPD_WaitBusy();
     temperature = EPD_ReadTemperature();
     wave = EPD_GetWaveformValue(mode, temperature);
 
-    /* 根据温度和刷新模式选择波形。 */
+    /* Select the waveform based on temperature and refresh mode. */
     SPI2_Write_Cmd(0xE0);
     SPI2_Write_Data(0x02);
 
@@ -117,11 +117,11 @@ void EPD_SelectWaveform(EPD_RefreshMode mode)
     SPI2_Write_Data(wave);
 
     printf("Temperature=%d C, mode=%s\r\n", (int)temperature, mode == EPD_FULL ? "GC" : "DU");
-    SPI2_Write_Cmd(0x04); /* 开启驱动电源，等待就绪后再写图。 */
+    SPI2_Write_Cmd(0x04); /* Power on the driver and wait until it is ready before writing the image. */
     EPD_WaitBusy();
 }
 
-/* 两种刷新模式都写满 250 行，每行 16 字节，包含行尾的补齐位。 */
+/* Both modes write all 250 rows of 16 bytes each, including padding bits. */
 static void EPD_WriteImage(uint8_t command, const uint8_t *image)
 {
     uint32_t i;
@@ -134,13 +134,13 @@ static void EPD_WriteImage(uint8_t command, const uint8_t *image)
 
 static void EPD_Update(void)
 {
-    SPI2_Write_Cmd(0x04); /* POWER ON：写图后再次上电。 */
+    SPI2_Write_Cmd(0x04); /* Power on the driver again after writing the image. */
     EPD_WaitBusy();
 
-    SPI2_Write_Cmd(0x12); /* DISPLAY REFRESH：触发刷新。 */
+    SPI2_Write_Cmd(0x12); /* Trigger a display refresh. */
     EPD_WaitBusy();
 
-    SPI2_Write_Cmd(0x02); /* POWER OFF：关闭驱动电源。 */
+    SPI2_Write_Cmd(0x02); /* Power off the driver. */
     EPD_WaitBusy();
 }
 
@@ -153,7 +153,7 @@ void EPD_DisplayImage(const uint8_t *new_dat, const uint8_t *old_dat)
         return;
     }
 
-    /* 接口参数按新图、旧图排列，发送时先写旧图 0x10，再写新图 0x13。 */
+    /* The API takes the new frame first. Send the old frame (0x10) before the new frame (0x13). */
     EPD_WriteImage(0x10, old_dat);
     EPD_WriteImage(0x13, new_dat);
     EPD_Update();
@@ -161,7 +161,7 @@ void EPD_DisplayImage(const uint8_t *new_dat, const uint8_t *old_dat)
 
 void EPD_Sleep(void)
 {
-    /* DEEP SLEEP：进入深度睡眠。再次显示前调用 EPD_Init()。 */
+    /* Enter deep sleep. Call EPD_Init() before the next update. */
     SPI2_Write_Cmd(0x07);
     SPI2_Write_Data(0xA5);
 }
